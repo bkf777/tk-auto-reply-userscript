@@ -43,6 +43,37 @@
     })
   }
 
+  // AI 对话接口（调用后台 /api/chat）
+  function chatWithAI(message, tiktokUserId, sessionId) {
+    return new Promise((resolve, reject) => {
+      if (typeof GM_xmlhttpRequest === 'undefined') {
+        log('GM_xmlhttpRequest 不可用')
+        return reject(new Error('GM_xmlhttpRequest not available'))
+      }
+      GM_xmlhttpRequest({
+        method: 'POST',
+        url: `${BACKEND_ORIGIN}/api/chat`,
+        headers: { 'Content-Type': 'application/json' },
+        data: JSON.stringify({
+          tiktokUserId,
+          message,
+          sessionId,
+        }),
+        onload: (res) => {
+          try {
+            const data = JSON.parse(res.responseText)
+            log('AI 回复：', data)
+            resolve(data)
+          } catch (e) {
+            log('解析 AI 回复失败：', e)
+            reject(e)
+          }
+        },
+        onerror: reject,
+      })
+    })
+  }
+
   // TODO：根据 TikTok 页面真实 DOM / 事件来监听消息
   // 下面是占位示例：监听页面点击并上报（后续改为监听聊天消息）
   function startListener() {
@@ -58,7 +89,7 @@
 
     // 也可以定时轮询 DOM，或通过 MutationObserver 监听聊天窗口变化
     const observer = new MutationObserver((mutations) => {
-      // TODO: 在这里识别新消息并调用 sendToBackend
+      // TODO: 在这里识别新消息并调用 chatWithAI
     })
     observer.observe(document.body, { childList: true, subtree: true })
 
